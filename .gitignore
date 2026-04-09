@@ -41,3 +41,4 @@ Thumbs.db
 
 # === ultralytics（子模块/第三方库）===
 ultralytics/
+.venv/
