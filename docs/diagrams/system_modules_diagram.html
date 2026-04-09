@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>图1-2 系统功能模块图</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        canvas { display: block; }
+        .caption {
+            text-align: center;
+            font-size: 14px;
+            color: #333;
+            margin-top: 14px;
+            font-weight: bold;
+            font-family: 'SimSun', 'Times New Roman', serif;
+        }
+    </style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<p class="caption">图1-2&emsp;系统功能模块图</p>
+<script>
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const dpr = window.devicePixelRatio || 1;
+
+// ===== 尺寸参数 =====
+const L2W = 80, L2H = 22;
+const L1W = 84, L1H = 24;
+const RW = 174, RH = 28;
+const L2GAP = 6;
+const L1GAP = 18;
+
+// ===== 数据 =====
+const tree = [
+    { label: '前端展示层', ch: ['实时监控模块', '违规管理模块', '数据可视化'] },
+    { label: '后端服务层', ch: ['接口服务模块', '检测引擎模块', '业务逻辑模块'] },
+    { label: '数据存储层', ch: ['数据库管理', '文件存储管理'] },
+];
+
+// 计算总宽度
+function gw(g) { return g.ch.length * L2W + (g.ch.length - 1) * L2GAP; }
+const gws = tree.map(gw);
+const totalW = gws.reduce((a,b) => a+b, 0) + (tree.length-1) * L1GAP;
+const PAD = 20;
+const W = totalW + PAD * 2;
+const H = 190;
+
+cv.width = W * dpr; cv.height = H * dpr;
+cv.style.width = W + 'px'; cv.style.height = H + 'px';
+ctx.scale(dpr, dpr);
+
+// ===== 工具 =====
+function box(x, y, w, h, text, fs, bold) {
+    ctx.save();
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = '#000';
+    ctx.font = (bold ? 'bold ' : '') + fs + 'px SimSun, 宋体, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + w / 2, y + h / 2);
+    ctx.restore();
+}
+
+function ln(x1, y1, x2, y2) {
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 0.8; ctx.stroke();
+}
+
+// ===== Y坐标 =====
+const yR = 10;
+const yL1 = yR + RH + 32;
+const yL2 = yL1 + L1H + 32;
+
+// ===== ROOT =====
+const rCx = W / 2;
+box(rCx - RW / 2, yR, RW, RH, '驾驶行为识别与监测系统', 12, true);
+
+const rBy = yR + RH, bY1 = rBy + 16;
+ln(rCx, rBy, rCx, bY1);
+
+let gx = PAD;
+const l1Cxs = [];
+
+tree.forEach((g, i) => {
+    const w = gws[i];
+    const cx = gx + w / 2;
+    l1Cxs.push(cx);
+
+    box(cx - L1W / 2, yL1, L1W, L1H, g.label, 10.5, true);
+
+    const bY2 = yL1 + L1H + 16;
+    ln(cx, yL1 + L1H, cx, bY2);
+
+    const l2Cxs = [];
+    g.ch.forEach((ch, j) => {
+        const l2x = gx + j * (L2W + L2GAP);
+        const l2cx = l2x + L2W / 2;
+        l2Cxs.push(l2cx);
+        box(l2x, yL2, L2W, L2H, ch, 9.5, false);
+    });
+
+    if (l2Cxs.length > 1) ln(l2Cxs[0], bY2, l2Cxs[l2Cxs.length-1], bY2);
+    l2Cxs.forEach(cx2 => ln(cx2, bY2, cx2, yL2));
+
+    gx += w + L1GAP;
+});
+
+ln(l1Cxs[0], bY1, l1Cxs[l1Cxs.length-1], bY1);
+l1Cxs.forEach(cx => ln(cx, bY1, cx, yL1));
+</script>
+</body>
+</html>

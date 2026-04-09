@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOLOv8-CBAM 算法结构图</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        canvas { display: block; }
+        .caption {
+            text-align: center;
+            font-size: 14px;
+            color: #333;
+            margin-top: 14px;
+            font-weight: bold;
+            font-family: 'SimSun', 'Times New Roman', serif;
+        }
+    </style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<p class="caption">图 1-1&emsp;YOLOv8-CBAM 驾驶员行为检测算法结构图</p>
+<script>
+const cv = document.getElementById('c');
+const cx = cv.getContext('2d');
+const dpr = window.devicePixelRatio || 1;
+const W = 1180, H = 330;
+cv.width = W * dpr; cv.height = H * dpr;
+cv.style.width = W + 'px'; cv.style.height = H + 'px';
+cx.scale(dpr, dpr);
+
+// ===== 3D Slab =====
+function slab(x, y, w, h, d, fc, tc, sc) {
+    // y = top of front face
+    cx.save();
+    // right side
+    cx.beginPath();
+    cx.moveTo(x+w, y); cx.lineTo(x+w+d, y-d*0.55);
+    cx.lineTo(x+w+d, y-d*0.55+h); cx.lineTo(x+w, y+h); cx.closePath();
+    cx.fillStyle = sc; cx.fill();
+    cx.strokeStyle='rgba(0,0,0,0.08)'; cx.lineWidth=0.6; cx.stroke();
+    // top
+    cx.beginPath();
+    cx.moveTo(x,y); cx.lineTo(x+d, y-d*0.55);
+    cx.lineTo(x+w+d, y-d*0.55); cx.lineTo(x+w, y); cx.closePath();
+    cx.fillStyle = tc; cx.fill(); cx.stroke();
+    // front
+    cx.fillStyle = fc; cx.fillRect(x, y, w, h);
+    cx.strokeStyle='rgba(0,0,0,0.1)'; cx.strokeRect(x, y, w, h);
+    cx.restore();
+}
+
+// Multi-layer slab
+function mlSlab(x, y, w, h, d, fc, tc, sc, n) {
+    for (let i = n-1; i >= 0; i--) slab(x + i*3, y, w, h, d, fc, tc, sc);
+    return x + (n-1)*3 + w + d; // right edge
+}
+
+// Arrow
+function arr(x1,y1,x2,y2,c) {
+    cx.save(); cx.strokeStyle=c||'#8CBCBC'; cx.lineWidth=1.6; cx.fillStyle=c||'#8CBCBC';
+    cx.beginPath(); cx.moveTo(x1,y1); cx.lineTo(x2,y2); cx.stroke();
+    const a=Math.atan2(y2-y1,x2-x1), l=7;
+    cx.beginPath(); cx.moveTo(x2,y2);
+    cx.lineTo(x2-l*Math.cos(a-.35),y2-l*Math.sin(a-.35));
+    cx.lineTo(x2-l*Math.cos(a+.35),y2-l*Math.sin(a+.35));
+    cx.closePath(); cx.fill(); cx.restore();
+}
+
+// Polyline arrow
+function parr(pts,c,dash) {
+    cx.save(); cx.strokeStyle=c||'#8CBCBC'; cx.lineWidth=1.4; cx.fillStyle=c||'#8CBCBC';
+    if(dash) cx.setLineDash([5,3]);
+    cx.beginPath(); cx.moveTo(pts[0][0],pts[0][1]);
+    for(let i=1;i<pts.length;i++) cx.lineTo(pts[i][0],pts[i][1]);
+    cx.stroke(); cx.setLineDash([]);
+    const p1=pts[pts.length-2],p2=pts[pts.length-1];
+    const a=Math.atan2(p2[1]-p1[1],p2[0]-p1[0]),l=6;
+    cx.beginPath(); cx.moveTo(p2[0],p2[1]);
+    cx.lineTo(p2[0]-l*Math.cos(a-.35),p2[1]-l*Math.sin(a-.35));
+    cx.lineTo(p2[0]-l*Math.cos(a+.35),p2[1]-l*Math.sin(a+.35));
+    cx.closePath(); cx.fill(); cx.restore();
+}
+
+// Label
+function lb(x,y,t,s,c,b,al) {
+    cx.save(); cx.fillStyle=c||'#444';
+    cx.font=(b?'bold ':'')+((s||9))+'px "Segoe UI",Arial,sans-serif';
+    cx.textAlign=al||'center'; cx.textBaseline='middle'; cx.fillText(t,x,y); cx.restore();
+}
+
+// ===== LAYOUT =====
+const mid = 175;  // vertical midline for main flow
+const d = 10;     // 3D depth
+let px = 30;      // current x
+
+// ---- Input Image ----
+// Draw a small "image" placeholder
+cx.save();
+cx.fillStyle = '#ddd'; cx.fillRect(px, mid-40, 50, 80);
+cx.strokeStyle = '#aaa'; cx.lineWidth=1; cx.strokeRect(px, mid-40, 50, 80);
+// Image grid lines
+cx.strokeStyle='#bbb'; cx.lineWidth=0.5;
+for(let i=1;i<3;i++) { cx.beginPath(); cx.moveTo(px,mid-40+i*26.7); cx.lineTo(px+50,mid-40+i*26.7); cx.stroke(); }
+for(let i=1;i<2;i++) { cx.beginPath(); cx.moveTo(px+i*25,mid-40); cx.lineTo(px+i*25,mid+40); cx.stroke(); }
+cx.fillStyle='#999'; cx.font='9px Arial'; cx.textAlign='center'; cx.fillText('640×640',px+25,mid);
+cx.restore();
+lb(px+25, mid+52, '输入图像', 10, '#555', false);
+arr(px+52, mid, px+72, mid, '#8CBCBC');
+px = 76;
+
+// ---- Backbone Stages (simplified) ----
+// Stage 1: Conv+C2f → 160×160×128
+mlSlab(px, mid-48, 8, 96, d, '#F4A460','#FFDAB9','#CD853F', 3);
+lb(px+16, mid+58, 'Conv+C2f', 9, '#555', true);
+lb(px+16, mid+70, '160²×128', 8, '#999');
+const s1r = px + 2*3 + 8 + d;
+arr(s1r+3, mid, s1r+18, mid, '#8CBCBC');
+px = s1r + 22;
+
+// Stage 2: Conv+C2f → 80×80×256 (P3)
+const s2x = px;
+mlSlab(px, mid-40, 8, 80, d, '#F4A460','#FFDAB9','#CD853F', 4);
+lb(px+20, mid+52, 'Conv+C2f', 9, '#555', true);
+lb(px+20, mid+64, '80²×256', 8, '#999');
+const s2mid = px + 3*3/2 + 4 + d/2;
+const s2r = px + 3*3 + 8 + d;
+arr(s2r+3, mid, s2r+18, mid, '#8CBCBC');
+px = s2r + 22;
+
+// Stage 3: Conv+C2f → 40×40×512 (P4)
+const s3x = px;
+mlSlab(px, mid-32, 8, 64, d, '#F4A460','#FFDAB9','#CD853F', 4);
+lb(px+20, mid+44, 'Conv+C2f', 9, '#555', true);
+lb(px+20, mid+56, '40²×512', 8, '#999');
+const s3mid = px + 3*3/2 + 4 + d/2;
+const s3r = px + 3*3 + 8 + d;
+arr(s3r+3, mid, s3r+18, mid, '#8CBCBC');
+px = s3r + 22;
+
+// Stage 4: Conv+C2f → 20×20×1024
+mlSlab(px, mid-24, 8, 48, d, '#F4A460','#FFDAB9','#CD853F', 3);
+lb(px+14, mid+36, 'Conv+C2f', 9, '#555', true);
+lb(px+14, mid+48, '20²×1024', 8, '#999');
+const s4r = px + 2*3 + 8 + d;
+arr(s4r+3, mid, s4r+18, mid, '#8CBCBC');
+px = s4r + 22;
+
+// ---- SPPF ----
+mlSlab(px, mid-24, 8, 48, d, '#90EE90','#C1FFC1','#3CB371', 3);
+lb(px+14, mid+36, 'SPPF', 9, '#555', true);
+lb(px+14, mid+48, '20²×1024', 8, '#999');
+const sppfr = px + 2*3 + 8 + d;
+arr(sppfr+3, mid, sppfr+18, mid, '#8CBCBC');
+px = sppfr + 22;
+
+// ---- CBAM (core improvement, highlight) ----
+const cbamX = px;
+// Outer highlight box
+cx.save();
+cx.strokeStyle = '#E74C3C'; cx.lineWidth = 2;
+cx.setLineDash([4,2]);
+cx.strokeRect(cbamX-6, mid-52, 100, 118);
+cx.setLineDash([]);
+cx.restore();
+lb(cbamX+44, mid-60, '★ CBAM', 12, '#C0392B', true);
+
+// Channel Attention slab
+mlSlab(cbamX, mid-36, 8, 34, d, '#FF6B6B','#FF9999','#CC4444', 2);
+lb(cbamX+10, mid-16, 'Channel', 7.5, '#555', true);
+lb(cbamX+10, mid-6, 'Attention', 7, '#888');
+
+arr(cbamX+50, mid-19, cbamX+50, mid+6, '#CC4444');
+
+// Spatial Attention slab  
+mlSlab(cbamX, mid+10, 8, 34, d, '#FF4444','#FF8888','#BB2222', 2);
+lb(cbamX+10, mid+30, 'Spatial', 7.5, '#555', true);
+lb(cbamX+10, mid+40, 'Attention', 7, '#888');
+
+lb(cbamX+44, mid+74, '20²×1024', 8, '#999');
+
+const cbamR = cbamX + 100;
+arr(cbamR, mid, cbamR+20, mid, '#8CBCBC');
+px = cbamR + 24;
+
+// ---- Neck (FPN+PAN, simplified as one block) ----
+// Show as a multi-scale fusion block
+const neckX = px;
+const neckW = 90;
+
+// Draw 3 slabs at different heights to show multi-scale
+// P3 (large)
+mlSlab(px, mid-45, 8, 90, d, '#87CEEB','#B0E0E6','#4682B4', 2);
+// P4 (medium)
+mlSlab(px+22, mid-34, 8, 68, d, '#87CEEB','#B0E0E6','#4682B4', 2);
+// P5 (small)
+mlSlab(px+44, mid-24, 8, 48, d, '#87CEEB','#B0E0E6','#4682B4', 2);
+
+lb(px+35, mid+58, 'FPN+PAN', 10, '#555', true);
+lb(px+35, mid+70, '多尺度融合', 9, '#999');
+
+// Labels for P3 P4 P5
+lb(px+7, mid-52, 'P3', 8, '#4682B4', true);
+lb(px+29, mid-41, 'P4', 8, '#4682B4', true);
+lb(px+51, mid-31, 'P5', 8, '#4682B4', true);
+
+// Skip connections from backbone to neck (simplified)
+// P3 skip
+parr([[s2mid, mid+40],[s2mid, mid+90],[px+7, mid+90],[px+7, mid+45]], '#D09050', true);
+// P4 skip  
+parr([[s3mid, mid+32],[s3mid, mid+100],[px+29, mid+100],[px+29, mid+34]], '#D09050', true);
+
+const neckR = px + 44 + 1*3 + 8 + d;
+arr(neckR+5, mid, neckR+22, mid, '#8CBCBC');
+px = neckR + 26;
+
+// ---- Detect Head ----
+mlSlab(px, mid-30, 10, 60, d+2, '#9370DB','#B8A0E0','#6A3DAA', 3);
+lb(px+18, mid+42, 'Detect', 10, '#555', true);
+lb(px+18, mid+54, 'nc=7', 8, '#999');
+const detR = px + 2*3 + 10 + d + 2;
+arr(detR+3, mid, detR+20, mid, '#8CBCBC');
+px = detR + 24;
+
+// ---- Output (7 classes) ----
+mlSlab(px, mid-36, 10, 72, d, '#DA70D6','#EE82EE','#9932CC', 2);
+lb(px+12, mid+48, '输出', 10, '#555', true);
+lb(px+12, mid+60, '7 类行为', 9, '#999');
+
+// Class names at right
+const ox = px + 1*3 + 10 + d + 15;
+lb(ox+30, mid-28, 'awake (清醒)', 9, '#777', false, 'left');
+lb(ox+30, mid-15, 'drowsy (疲劳)', 9, '#777', false, 'left');
+lb(ox+30, mid-2, 'phone (手机)', 9, '#777', false, 'left');
+lb(ox+30, mid+11, 'smoking (抽烟)', 9, '#777', false, 'left');
+lb(ox+30, mid+24, 'yawn (哈欠)', 9, '#777', false, 'left');
+lb(ox+30, mid+37, 'distracted (分心)', 9, '#777', false, 'left');
+// small lines connecting
+for(let i=0;i<6;i++) {
+    cx.save(); cx.strokeStyle='#ccc'; cx.lineWidth=0.8;
+    cx.beginPath(); cx.moveTo(ox+5, mid-28+i*13); cx.lineTo(ox+27, mid-28+i*13);
+    cx.stroke(); cx.restore();
+}
+
+// ---- Section brackets ----
+// Backbone
+cx.save(); cx.strokeStyle='#bbb'; cx.lineWidth=0.8;
+cx.beginPath(); cx.moveTo(76, mid+82); cx.lineTo(76, mid+88);
+cx.lineTo(sppfr, mid+88); cx.lineTo(sppfr, mid+82); cx.stroke();
+lb((76+sppfr)/2, mid+96, 'Backbone', 10, '#aaa', true);
+cx.restore();
+
+</script>
+</body>
+</html>
