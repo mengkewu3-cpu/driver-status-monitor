@@ -74,8 +74,9 @@ def export_violations(db=Depends(get_db)):
 
     csv_data = output.getvalue()
     
-    # 同时将文件直接保存到用户指定的本地目录
-    export_dir = r"e:\GraduationProject\AiTest"
+    # 同时将文件直接保存到 violation_records 目录
+    from config import settings
+    export_dir = settings.violation_dir
     import os
     os.makedirs(export_dir, exist_ok=True)
     with open(os.path.join(export_dir, "violations_export.csv"), "wb") as f:

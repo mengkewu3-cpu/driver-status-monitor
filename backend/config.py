@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     """应用全局配置"""
 
     # ===== 模型配置 =====
-    model_path: str = "../ultralytics/runs/detect/runs/train/driving_final_exp2/weights/best.pt"
+    model_path: str = "yolo26n.pt"  # 相对于 backend 目录
     default_confidence: float = 0.25
     default_iou: float = 0.5
 

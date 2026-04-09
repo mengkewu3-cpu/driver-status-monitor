@@ -75,3 +75,9 @@ export const VIOLATION_CLASSES = Object.keys(ALERT_CONFIG)
 
 /** 最低置信度阈值：低于此值的检测结果不触发播报，避免误报轰炸 */
 export const MIN_CONFIDENCE_THRESHOLD = 0.6
+
+/** API 服务地址配置 */
+export const API_CONFIG = {
+  BASE_URL: 'http://localhost:8000',
+  WS_URL: 'ws://localhost:8000',
+}

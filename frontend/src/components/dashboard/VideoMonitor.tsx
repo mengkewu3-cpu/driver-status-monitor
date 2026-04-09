@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { Play, Square, Wifi, Camera, CameraOff } from 'lucide-react'
 import { clsx } from 'clsx'
-import { VIOLATION_CLASSES, MIN_CONFIDENCE_THRESHOLD } from '../../config/alertConfig'
+import { VIOLATION_CLASSES, MIN_CONFIDENCE_THRESHOLD, API_CONFIG } from '../../config/alertConfig'
 
 type MonitorStatus = 'idle' | 'connecting' | 'running' | 'error'
 
@@ -159,7 +159,7 @@ export default function VideoMonitor({ isFullScreen = false, isPreview = false, 
     }
 
     // 2) 建立 WebSocket
-    const ws = new WebSocket('ws://localhost:8000/api/stream/ws')
+    const ws = new WebSocket(`${API_CONFIG.WS_URL}/api/stream/ws`)
     wsRef.current = ws
 
     ws.onopen = () => {

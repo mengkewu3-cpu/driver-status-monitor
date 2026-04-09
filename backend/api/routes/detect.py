@@ -9,6 +9,7 @@ from api.deps import get_detection_service
 from services.detection_service import DetectionService
 from models.schemas import DetectResponse, BatchDetectResponse
 from config import settings
+from core.yolo_engine import yolo_engine
 
 
 router = APIRouter(prefix="/api/detect", tags=["检测"])
@@ -155,7 +156,3 @@ async def get_detection_classes():
         "classes": settings.violation_classes,
         "all_available": list(yolo_engine.class_names.values()) if yolo_engine.is_loaded else []
     }
-
-
-# 导入 yolo_engine 用于获取类别
-from core.yolo_engine import yolo_engine
