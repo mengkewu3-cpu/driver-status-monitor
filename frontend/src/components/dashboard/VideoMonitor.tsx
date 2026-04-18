@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { forwardRef, useImperativeHandle, useState, useRef, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { Play, Square, Wifi, Camera, CameraOff } from 'lucide-react'
 import { clsx } from 'clsx'
@@ -29,22 +29,52 @@ interface WSResponse {
 interface VideoMonitorProps {
   isFullScreen?: boolean
   isPreview?: boolean
+  hideInlineControls?: boolean
   onSpeak?: (className: string) => void
+  onDetections?: (detections: Detection[]) => void
+  onActiveViolationsChange?: (violations: string[]) => void
   onStatusChange?: (info: { statusText: string; statusColor: string; animate: boolean; fps: number; violations: number; running: boolean }) => void
+}
+
+export interface VideoMonitorHandle {
+  start: () => Promise<void>
+  stop: () => void
 }
 
 // 违规类别颜色映射
 const classColors: Record<string, string> = {
+  fatigue: '#EF4444',
   drowsy: '#EF4444',
   'head drop': '#A855F7',
+  head_drop: '#A855F7',
   phone: '#F97316',
   smoking: '#EAB308',
   distracted: '#EC4899',
+  drinking: '#06B6D4',
   yawn: '#F59E0B',
   awake: '#22C55E',
 }
 
-export default function VideoMonitor({ isFullScreen = false, isPreview = false, onSpeak, onStatusChange }: VideoMonitorProps) {
+const ACTIVE_VIOLATION_CLASSES = new Set([
+  ...VIOLATION_CLASSES,
+  'fatigue',
+  'drinking',
+  'head_drop',
+])
+
+const getActiveViolations = (data: WSResponse) => {
+  const fromBackend = data.active_violations?.filter(name => name && name !== 'awake') || []
+  const fromDetections = (data.detections || [])
+    .filter(det => ACTIVE_VIOLATION_CLASSES.has(det.class_name) && det.confidence >= MIN_CONFIDENCE_THRESHOLD)
+    .map(det => det.class_name)
+
+  return Array.from(new Set([...fromBackend, ...fromDetections]))
+}
+
+const VideoMonitor = forwardRef<VideoMonitorHandle, VideoMonitorProps>(function VideoMonitor(
+  { isFullScreen = false, isPreview = false, hideInlineControls = false, onSpeak, onDetections, onActiveViolationsChange, onStatusChange },
+  ref
+) {
   const [status, setStatus] = useState<MonitorStatus>('idle')
   const [fps, setFps] = useState(0)
   const [violationCount, setViolationCount] = useState(0)
@@ -87,7 +117,9 @@ export default function VideoMonitor({ isFullScreen = false, isPreview = false, 
       const ctx = overlayRef.current.getContext('2d')
       ctx?.clearRect(0, 0, overlayRef.current.width, overlayRef.current.height)
     }
-  }, [])
+
+    onActiveViolationsChange?.([])
+  }, [onActiveViolationsChange])
 
   // 组件卸载时清理
   useEffect(() => {
@@ -137,6 +169,7 @@ export default function VideoMonitor({ isFullScreen = false, isPreview = false, 
     setCameraError('')
     setViolationCount(0)
     setDetections([])
+    onActiveViolationsChange?.([])
 
     // 1) 获取摄像头
     let stream: MediaStream
@@ -193,6 +226,7 @@ export default function VideoMonitor({ isFullScreen = false, isPreview = false, 
       try {
         const data: WSResponse = JSON.parse(event.data)
         if (data.fps) setFps(Math.round(data.fps))
+        onActiveViolationsChange?.(getActiveViolations(data))
         if (data.detections) {
           setDetections(data.detections)
           // 在 overlay 上绘制检测框
@@ -208,6 +242,10 @@ export default function VideoMonitor({ isFullScreen = false, isPreview = false, 
                 onSpeak(det.class_name)
               }
             })
+          }
+
+          if (onDetections && data.new_event_count > 0) {
+            onDetections(data.detections)
           }
         }
         if (data.new_event_count > 0) {
@@ -241,7 +279,13 @@ export default function VideoMonitor({ isFullScreen = false, isPreview = false, 
     setStatus('idle')
     setFps(0)
     setDetections([])
+    onActiveViolationsChange?.([])
   }
+
+  useImperativeHandle(ref, () => ({
+    start: handleStart,
+    stop: handleStop,
+  }))
 
   const statusConfig = {
     idle: { color: 'bg-gray-400', text: '等待启动', animate: false },
@@ -296,9 +340,9 @@ export default function VideoMonitor({ isFullScreen = false, isPreview = false, 
               <Camera className="w-8 h-8 text-gray-400" />
             </div>
           </div>
-          <p className="text-gray-400 text-sm font-medium mb-1">
-            {isPreview ? '点击进入实时监控' : '点击下方按钮开始检测'}
-          </p>
+          {isPreview && (
+            <p className="text-gray-400 text-sm font-medium mb-1">点击进入实时监控</p>
+          )}
           <p className="text-gray-500/60 text-xs">YOLOv8-CBAM · 驾驶员行为分析</p>
         </div>
       )}
@@ -450,7 +494,7 @@ export default function VideoMonitor({ isFullScreen = false, isPreview = false, 
         {renderVideoArea('w-full h-full rounded-2xl')}
 
         {/* 停止按钮（运行时叠加在视频右上角） */}
-        {(status === 'running' || status === 'connecting') && (
+        {!hideInlineControls && (status === 'running' || status === 'connecting') && (
           <motion.button
             onClick={handleStop}
             initial={{ opacity: 0, scale: 0.8 }}
@@ -464,7 +508,7 @@ export default function VideoMonitor({ isFullScreen = false, isPreview = false, 
         )}
 
         {/* 启动按钮（仅空闲时叠加在视频中央） */}
-        {status === 'idle' && (
+        {!hideInlineControls && status === 'idle' && (
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
             <motion.button
               onClick={handleStart}
@@ -480,5 +524,7 @@ export default function VideoMonitor({ isFullScreen = false, isPreview = false, 
       </div>
     </div>
   )
-}
+})
+
+export default VideoMonitor
 

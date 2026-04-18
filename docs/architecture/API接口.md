@@ -1,35 +1,35 @@
-# API 接口文档
+﻿# API 鎺ュ彛鏂囨。
 
-本文档详细介绍驾驶员状态监控系统的后端 API 接口。
+鏈�鏂囨。璇︾粏浠嬬粛椹鹃┒鍛樼姸鎬佺洃鎺х郴缁熺殑鍚庣�� API 鎺ュ彛銆�
 
-## 一、基础信息
+## 涓�銆佸熀纭�淇℃伅
 
-| 项目 | 说明 |
+| 椤圭洰 | 璇存槑 |
 |------|------|
-| 基础 URL | http://localhost:8000 |
-| API 文档 | http://localhost:8000/docs |
+| 鍩虹�� URL | http://localhost:8000 |
+| API 鏂囨。 | http://localhost:8000/docs |
 | WebSocket | ws://localhost:8000/api/stream/ws |
 
 ---
 
-## 二、检测 API
+## 浜屻�佹��娴� API
 
-### 2.1 单张图片检测
+### 2.1 鍗曞紶鍥剧墖妫�娴�
 
-**端点**: `POST /api/detect`
+**绔�鐐�**: `POST /api/detect`
 
-**请求**:
+**璇锋眰**:
 ```
 Content-Type: multipart/form-data
 ```
 
-| 参数 | 类型 | 必填 | 说明 |
+| 鍙傛暟 | 绫诲瀷 | 蹇呭～ | 璇存槑 |
 |------|------|------|------|
-| file | File | 是 | 图片文件 |
-| conf | Float | 否 | 置信度阈值 (0.0-1.0)，默认 0.45 |
-| iou | Float | 否 | IoU 阈值 (0.0-1.0)，默认 0.5 |
+| file | File | 鏄� | 鍥剧墖鏂囦欢 |
+| conf | Float | 鍚� | 缃�淇″害闃堝�� (0.0-1.0)锛岄粯璁� 0.45 |
+| iou | Float | 鍚� | IoU 闃堝�� (0.0-1.0)锛岄粯璁� 0.5 |
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "success": true,
@@ -42,11 +42,11 @@ Content-Type: multipart/form-data
     }
   ],
   "count": 1,
-  "message": "检测到 1 个违规"
+  "message": "妫�娴嬪埌 1 涓�杩濊��"
 }
 ```
 
-**cURL 示例**:
+**cURL 绀轰緥**:
 ```bash
 curl -X POST "http://localhost:8000/api/detect" \
   -F "file=@test.jpg" \
@@ -56,22 +56,22 @@ curl -X POST "http://localhost:8000/api/detect" \
 
 ---
 
-### 2.2 批量图片检测
+### 2.2 鎵归噺鍥剧墖妫�娴�
 
-**端点**: `POST /api/detect/batch`
+**绔�鐐�**: `POST /api/detect/batch`
 
-**请求**:
+**璇锋眰**:
 ```
 Content-Type: multipart/form-data
 ```
 
-| 参数 | 类型 | 必填 | 说明 |
+| 鍙傛暟 | 绫诲瀷 | 蹇呭～ | 璇存槑 |
 |------|------|------|------|
-| files | List[File] | 是 | 图片文件列表 |
-| conf | Float | 否 | 置信度阈值 |
-| iou | Float | 否 | IoU 阈值 |
+| files | List[File] | 鏄� | 鍥剧墖鏂囦欢鍒楄〃 |
+| conf | Float | 鍚� | 缃�淇″害闃堝�� |
+| iou | Float | 鍚� | IoU 闃堝�� |
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "success": true,
@@ -90,11 +90,11 @@ Content-Type: multipart/form-data
 
 ---
 
-### 2.3 获取检测类别
+### 2.3 鑾峰彇妫�娴嬬被鍒�
 
-**端点**: `GET /api/detect/classes`
+**绔�鐐�**: `GET /api/detect/classes`
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "classes": ["drowsy", "head drop", "phone", "smoking"],
@@ -104,13 +104,13 @@ Content-Type: multipart/form-data
 
 ---
 
-## 三、统计 API
+## 涓夈�佺粺璁� API
 
-### 3.1 获取统计数据
+### 3.1 鑾峰彇缁熻�℃暟鎹�
 
-**端点**: `GET /api/stats`
+**绔�鐐�**: `GET /api/stats`
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "today": 5,
@@ -122,18 +122,18 @@ Content-Type: multipart/form-data
 
 ---
 
-### 3.2 获取违规记录列表
+### 3.2 鑾峰彇杩濊�勮�板綍鍒楄〃
 
-**端点**: `GET /api/violations`
+**绔�鐐�**: `GET /api/violations`
 
-**查询参数**:
+**鏌ヨ�㈠弬鏁�**:
 
-| 参数 | 类型 | 默认值 | 说明 |
+| 鍙傛暟 | 绫诲瀷 | 榛樿�ゅ�� | 璇存槑 |
 |------|------|--------|------|
-| limit | Int | 20 | 返回记录数 (1-100) |
-| action | String | - | 按动作类型过滤 |
+| limit | Int | 20 | 杩斿洖璁板綍鏁� (1-100) |
+| action | String | - | 鎸夊姩浣滅被鍨嬭繃婊� |
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "records": [
@@ -151,11 +151,11 @@ Content-Type: multipart/form-data
 
 ---
 
-### 3.3 获取违规记录详情
+### 3.3 鑾峰彇杩濊�勮�板綍璇︽儏
 
-**端点**: `GET /api/violations/{violation_id}`
+**绔�鐐�**: `GET /api/violations/{violation_id}`
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "id": 1,
@@ -168,11 +168,11 @@ Content-Type: multipart/form-data
 
 ---
 
-### 3.4 获取违规汇总
+### 3.4 鑾峰彇杩濊�勬眹鎬�
 
-**端点**: `GET /api/summary`
+**绔�鐐�**: `GET /api/summary`
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "drowsy": 45,
@@ -184,42 +184,42 @@ Content-Type: multipart/form-data
 
 ---
 
-### 3.5 删除违规记录
+### 3.5 鍒犻櫎杩濊�勮�板綍
 
-**端点**: `DELETE /api/violations/{violation_id}`
+**绔�鐐�**: `DELETE /api/violations/{violation_id}`
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "success": true,
-  "message": "记录 1 已删除"
+  "message": "璁板綍 1 宸插垹闄�"
 }
 ```
 
 ---
 
-### 3.6 清空所有记录
+### 3.6 娓呯┖鎵�鏈夎�板綍
 
-**端点**: `POST /api/clear`
+**绔�鐐�**: `POST /api/clear`
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "success": true,
-  "message": "已清空 156 条违规记录",
+  "message": "宸叉竻绌� 156 鏉¤繚瑙勮�板綍",
   "deleted_count": 156
 }
 ```
 
 ---
 
-## 四、模型 API
+## 鍥涖�佹ā鍨� API
 
-### 4.1 获取模型配置
+### 4.1 鑾峰彇妯″瀷閰嶇疆
 
-**端点**: `GET /api/model/config`
+**绔�鐐�**: `GET /api/model/config`
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "confidence": 0.45,
@@ -233,11 +233,11 @@ Content-Type: multipart/form-data
 
 ---
 
-### 4.2 更新模型配置
+### 4.2 鏇存柊妯″瀷閰嶇疆
 
-**端点**: `POST /api/model/config`
+**绔�鐐�**: `POST /api/model/config`
 
-**请求体**:
+**璇锋眰浣�**:
 ```json
 {
   "confidence": 0.5,
@@ -245,7 +245,7 @@ Content-Type: multipart/form-data
 }
 ```
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "confidence": 0.5,
@@ -259,34 +259,34 @@ Content-Type: multipart/form-data
 
 ---
 
-### 4.3 热重载模型
+### 4.3 鐑�閲嶈浇妯″瀷
 
-**端点**: `POST /api/model/reload`
+**绔�鐐�**: `POST /api/model/reload`
 
-**查询参数**:
+**鏌ヨ�㈠弬鏁�**:
 
-| 参数 | 类型 | 默认值 | 说明 |
+| 鍙傛暟 | 绫诲瀷 | 榛樿�ゅ�� | 璇存槑 |
 |------|------|--------|------|
-| model_path | String | yolo26n.pt | 模型文件路径 |
-| device | String | auto | 设备类型 (auto/cuda/cpu) |
+| model_path | String | yolo26n.pt | 妯″瀷鏂囦欢璺�寰� |
+| device | String | auto | 璁惧�囩被鍨� (auto/cuda/cpu) |
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "success": true,
   "model_path": "yolo26n.pt",
   "device": "cuda",
-  "message": "模型 yolo26n.pt 加载成功"
+  "message": "妯″瀷 yolo26n.pt 鍔犺浇鎴愬姛"
 }
 ```
 
 ---
 
-### 4.4 获取模型信息
+### 4.4 鑾峰彇妯″瀷淇℃伅
 
-**端点**: `GET /api/model/info`
+**绔�鐐�**: `GET /api/model/info`
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "loaded": true,
@@ -302,11 +302,11 @@ Content-Type: multipart/form-data
 
 ---
 
-### 4.5 模型健康检查
+### 4.5 妯″瀷鍋ュ悍妫�鏌�
 
-**端点**: `GET /api/model/health`
+**绔�鐐�**: `GET /api/model/health`
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "status": "healthy",
@@ -320,13 +320,13 @@ Content-Type: multipart/form-data
 
 ---
 
-## 五、视频流 API
+## 浜斻�佽�嗛�戞祦 API
 
-### 5.1 获取流状态
+### 5.1 鑾峰彇娴佺姸鎬�
 
-**端点**: `GET /api/stream/status`
+**绔�鐐�**: `GET /api/stream/status`
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "status": "running",
@@ -338,26 +338,26 @@ Content-Type: multipart/form-data
 
 ---
 
-### 5.2 启动流服务
+### 5.2 鍚�鍔ㄦ祦鏈嶅姟
 
-**端点**: `POST /api/stream/start`
+**绔�鐐�**: `POST /api/stream/start`
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "success": true,
   "status": "running",
-  "message": "视频流服务已启动"
+  "message": "瑙嗛�戞祦鏈嶅姟宸插惎鍔�"
 }
 ```
 
 ---
 
-### 5.3 停止流服务
+### 5.3 鍋滄�㈡祦鏈嶅姟
 
-**端点**: `POST /api/stream/stop`
+**绔�鐐�**: `POST /api/stream/stop`
 
-**响应示例**:
+**鍝嶅簲绀轰緥**:
 ```json
 {
   "success": true,
@@ -367,20 +367,20 @@ Content-Type: multipart/form-data
 
 ---
 
-### 5.4 WebSocket 实时检测
+### 5.4 WebSocket 瀹炴椂妫�娴�
 
-**端点**: `WebSocket /api/stream/ws`
+**绔�鐐�**: `WebSocket /api/stream/ws`
 
-**连接 URL**: `ws://localhost:8000/api/stream/ws`
+**杩炴帴 URL**: `ws://localhost:8000/api/stream/ws`
 
-**发送数据**:
+**鍙戦�佹暟鎹�**:
 ```json
 {
-  "frame": "base64编码的图片数据"
+  "frame": "base64缂栫爜鐨勫浘鐗囨暟鎹�"
 }
 ```
 
-**接收数据**:
+**鎺ユ敹鏁版嵁**:
 ```json
 {
   "detections": [
@@ -407,15 +407,15 @@ Content-Type: multipart/form-data
 }
 ```
 
-**JavaScript 示例**:
+**JavaScript 绀轰緥**:
 ```javascript
 const ws = new WebSocket('ws://localhost:8000/api/stream/ws');
 
 ws.onopen = () => {
   console.log('WebSocket connected');
 
-  // 发送图片帧
-  const frameData = base64Image; // Base64 编码的图片
+  // 鍙戦�佸浘鐗囧抚
+  const frameData = base64Image; // Base64 缂栫爜鐨勫浘鐗�
   ws.send(JSON.stringify({ frame: frameData }));
 };
 
@@ -428,31 +428,31 @@ ws.onmessage = (event) => {
 
 ---
 
-## 六、错误响应
+## 鍏�銆侀敊璇�鍝嶅簲
 
-### 6.1 错误响应格式
+### 6.1 閿欒��鍝嶅簲鏍煎紡
 
 ```json
 {
-  "error": "错误信息",
-  "detail": "详细错误描述",
+  "error": "閿欒��淇℃伅",
+  "detail": "璇︾粏閿欒��鎻忚堪",
   "timestamp": "2026-04-02T12:30:00"
 }
 ```
 
-### 6.2 常见错误码
+### 6.2 甯歌�侀敊璇�鐮�
 
-| 状态码 | 说明 |
+| 鐘舵�佺爜 | 璇存槑 |
 |--------|------|
-| 400 | 请求参数错误 |
-| 404 | 资源不存在 |
-| 500 | 服务器内部错误 |
+| 400 | 璇锋眰鍙傛暟閿欒�� |
+| 404 | 璧勬簮涓嶅瓨鍦� |
+| 500 | 鏈嶅姟鍣ㄥ唴閮ㄩ敊璇� |
 
 ---
 
-## 七、静态文件
+## 涓冦�侀潤鎬佹枃浠�
 
-违规图片可通过以下 URL 访问：
+杩濊�勫浘鐗囧彲閫氳繃浠ヤ笅 URL 璁块棶锛�
 
 ```
 http://localhost:8000/violation_records/{filename}.jpg
@@ -460,5 +460,5 @@ http://localhost:8000/violation_records/{filename}.jpg
 
 ---
 
-*文档版本: 1.0*
-*最后更新: 2026-04-02*
+*鏂囨。鐗堟湰: 1.0*
+*鏈�鍚庢洿鏂�: 2026-04-02*

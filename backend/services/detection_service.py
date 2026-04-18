@@ -254,8 +254,8 @@ class DetectionService:
 
     # 检测框颜色映射 (BGR)
     CLASS_COLORS = {
-        'drowsy': (68, 68, 239),
-        'head drop': (247, 85, 168),
+        'fatigue': (68, 68, 239),
+        'drinking': (0, 200, 200),
         'phone': (22, 151, 249),
         'smoking': (8, 171, 234),
         'distracted': (57, 72, 236),

@@ -127,10 +127,10 @@ async def websocket_stream(websocket: WebSocket):
     COOLDOWN_MAP: dict[str, float] = {
         "yawn":       10.0,
         "distracted": 10.0,
-        "head drop":  10.0,
+        "fatigue":    10.0,
         "phone":      15.0,
         "smoking":    15.0,
-        "drowsy":     15.0,
+        "drinking":   15.0,
     }
     DEFAULT_COOLDOWN = 15.0
 

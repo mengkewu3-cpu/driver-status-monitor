@@ -11,19 +11,20 @@ class Settings(BaseSettings):
     """应用全局配置"""
 
     # ===== 模型配置 =====
-    model_path: str = "yolo26n.pt"  # 相对于 backend 目录
-    default_confidence: float = 0.25
-    default_iou: float = 0.5
+    model_path: str = "dms_yolov8_cbam_7class2/weights/best.pt"  # 训练好的YOLOv8-CBAM模型 (7类)
+    default_confidence: float = 0.55
+    default_iou: float = 0.4
 
     # ===== 违规类别配置 =====
     # 检测到以下类别时视为违规，记录到数据库
+    # 7类模型: awake, distracted, fatigue, drinking, phone, smoking, yawn
     violation_classes: List[str] = [
-        "drowsy",
-        "head drop",
+        "fatigue",
         "phone",
         "smoking",
         "distracted",
-        "yawn"
+        "yawn",
+        "drinking"
     ]
 
     # ===== 服务配置 =====

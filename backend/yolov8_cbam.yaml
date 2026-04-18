@@ -1,7 +1,8 @@
 # 改进版 YOLOv8 + CBAM 用于驾驶行为检测
-nc: 7 # 7个驾驶行为类别 (awake, distracted, drowsy, head drop, phone, smoking, yawn)
+nc: 7 # 7个驾驶行为类别 (awake, distracted, fatigue, drinking, phone, smoking, yawn)
+# 注: fatigue = drowsy + head_drop 合并
 scales:
-  n: [0.33, 0.25, 1024] # 使用轻量级规模(n)，保证实时性
+  m: [0.67, 0.75, 768]  # 中等规模(m)，精度与速度平衡，适合4090训练
 
 backbone:
   # [from, repeats, module, args]
@@ -15,7 +16,7 @@ backbone:
   - [-1, 1, Conv, [1024, 3, 2]] # 7-P5/32
   - [-1, 3, C2f, [1024, True]]
   - [-1, 1, SPPF, [1024, 5]]  # 9
-  - [-1, 1, CBAM, []]         # 10 <--- 【直接调用官方原生的 CBAM 模块】
+  - [-1, 1, CBAM, [1024]]      # 10 <--- CBAM 注意力模块（显式指定输出通道数）
 
 head:
   - [-1, 1, nn.Upsample, [None, 2, 'nearest']] # 11
